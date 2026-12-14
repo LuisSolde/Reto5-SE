@@ -4,6 +4,9 @@
 
 volatile uint8_t flags;
 
+static const uint8_t periodos_seg[] = {1, 2, 4, 8, 16, 32};
+#define NUM_PERIODOS (sizeof(periodos_seg) / sizeof(periodos_seg[0]))
+
 const char* uint8_tToString(uint8_t number)
 {
     static char sNumber[4];
@@ -110,10 +113,11 @@ int main(void)
     EXTINT = (1u << 0);
     VICIntSelect &= ~(1u << 14);
 
+    uint8_t idx_periodo = 0;
     PCLKSEL0 &= ~(1u << 3);
     PCLKSEL0 |= (1u << 2);
     T0PR = 3999u;
-    T0MR0 = 1000u;
+    T0MR0 = (uint32_t)periodos_seg[idx_periodo] * 1000u;
     T0MCR = 3u;
     T0IR = 0xFFu;
     VICIntSelect &= ~(1u << 4);
@@ -129,13 +133,20 @@ int main(void)
     {
         uart_print(&myUart1, "me voy a dormir! \r\n");
         PCON |= (1u << 0);
-if (flags & (1u << 0))
+        if(flags & (1u << 0))
         {
             flags &= ~(1u << 0);
-            uart_print(&myUart1, "botón pulsado! timer reseteado\r\n");
+            idx_periodo = (idx_periodo + 1u) % NUM_PERIODOS;
+            T0TCR = 2u;
+            T0MR0 = (uint32_t)periodos_seg[idx_periodo] * 1000u;
+            T0TC = 0u;
+            T0TCR = 1u;
+            uart_print(&myUart1, "botón pulsado! nuevo periodo (s): ");
+            uart_print(&myUart1, uint8_tToString(periodos_seg[idx_periodo]));
+            uart_print(&myUart1, "\r\n");
         }
 
-        if (flags & (1u << 1))
+        if(flags & (1u << 1))
         {
             flags &= ~(1u << 1);
             counter++;
