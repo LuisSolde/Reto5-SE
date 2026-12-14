@@ -2,7 +2,7 @@
 #include "lpc2378.h"
 #include "uart.h"
 
-volatile uint8_t flags;
+volatile uint8_t flags = 0;
 
 static const uint8_t periodos_seg[] = {1, 2, 4, 8, 16, 32};
 #define NUM_PERIODOS (sizeof(periodos_seg) / sizeof(periodos_seg[0]))
@@ -106,8 +106,8 @@ int main(void)
     }
 
     if(myUart1.configured)
-        uart_print(&myUart1, "hola, versión 2!\r\n");
-
+        uart_print(&myUart1, "Reto 5 (Coopdevs) listo - Periodo inicial: 1 s\r\n");
+    
     EXTMODE |= (1u << 0);
     EXTPOLAR &= ~(1u << 0);
     EXTINT = (1u << 0);
@@ -131,7 +131,7 @@ int main(void)
 
     while(1)
     {
-        uart_print(&myUart1, "me voy a dormir! \r\n");
+        uart_print(&myUart1, "Entrando en reposo (Idle)...\r\n");        
         PCON |= (1u << 0);
         if(flags & (1u << 0))
         {
@@ -141,9 +141,9 @@ int main(void)
             T0MR0 = (uint32_t)periodos_seg[idx_periodo] * 1000u;
             T0TC = 0u;
             T0TCR = 1u;
-            uart_print(&myUart1, "botón pulsado! nuevo periodo (s): ");
+            uart_print(&myUart1, "[EINT0] Timer reseteado -> Nuevo periodo: ");            
             uart_print(&myUart1, uint8_tToString(periodos_seg[idx_periodo]));
-            uart_print(&myUart1, "\r\n");
+            uart_print(&myUart1, " s\r\n");
         }
 
         if(flags & (1u << 1))
@@ -152,7 +152,7 @@ int main(void)
             counter++;
             FIO2CLR0 = ~counter;
             FIO2SET0 = counter;
-            uart_print(&myUart1, "tiempo expirado! printing number: ");
+            uart_print(&myUart1, "[TIMER0] Interrupcion -> Contador binario: ");
             uart_print(&myUart1, uint8_tToString(counter));
             uart_print(&myUart1, "\r\n");
         }
