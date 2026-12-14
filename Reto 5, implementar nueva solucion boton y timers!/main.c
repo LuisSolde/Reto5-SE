@@ -52,7 +52,9 @@ void irq_handler_c(void)
     if(VICIRQStatus & (1u << 14))
     {
         flags |= (1u << 0);
-        T0TC = 0;
+        T0TCR = 2u;
+        T0TC = 0u;
+        T0TCR = 1u;
         EXTINT = (1u << 0);
     }
     else if(VICIRQStatus & (1u << 4))
@@ -111,7 +113,7 @@ int main(void)
     PCLKSEL0 &= ~(1u << 3);
     PCLKSEL0 |= (1u << 2);
     T0PR = 3999u;
-    T0MR0 = 5000;
+    T0MR0 = 1000u;
     T0MCR = 3u;
     T0IR = 0xFFu;
     VICIntSelect &= ~(1u << 4);
@@ -127,20 +129,21 @@ int main(void)
     {
         uart_print(&myUart1, "me voy a dormir! \r\n");
         PCON |= (1u << 0);
-        if(flags)
+if (flags & (1u << 0))
         {
-            if(flags & (1u << 0))
-                uart_print(&myUart1, "botón pulsado!\r\n ");
-            else
-                uart_print(&myUart1, "tiempo expirado!\r\n ");
+            flags &= ~(1u << 0);
+            uart_print(&myUart1, "botón pulsado! timer reseteado\r\n");
+        }
 
+        if (flags & (1u << 1))
+        {
+            flags &= ~(1u << 1);
             counter++;
             FIO2CLR0 = ~counter;
             FIO2SET0 = counter;
-            uart_print(&myUart1, "printing number: ");
+            uart_print(&myUart1, "tiempo expirado! printing number: ");
             uart_print(&myUart1, uint8_tToString(counter));
             uart_print(&myUart1, "\r\n");
-            flags = 0;
         }
     }
     return 0;
