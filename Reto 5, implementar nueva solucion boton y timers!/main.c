@@ -1,14 +1,12 @@
 #include <stdint.h>
-#include "lpc2378.h" 
+#include "lpc2378.h"
 #include "uart.h"
-
 
 volatile uint8_t flags;
 
-
 const char* uint8_tToString(uint8_t number)
 {
-    static char sNumber[3];
+    static char sNumber[4];
     if(number >= 100)
     {
         sNumber[0] = (number / 100) + '0';
@@ -16,37 +14,34 @@ const char* uint8_tToString(uint8_t number)
         if(number >= 10)
             sNumber[1] = (number / 10) + '0';
         else
-            sNumber[1] = '0'; 
+            sNumber[1] = '0';
         number %= 10;
-        sNumber[2] = number + '0'; 
+        sNumber[2] = number + '0';
+        sNumber[3] = '\0';
     }
     else if(number >= 10)
     {
         sNumber[0] = (number / 10) + '0';
         number %= 10;
         sNumber[1] = number + '0';
-        sNumber[2] = 0;
+        sNumber[2] = '\0';
     }
     else
     {
         sNumber[0] = number + '0';
-        sNumber[1] = 0;
-        sNumber[2] = 0;
+        sNumber[1] = '\0';
     }
-
     return sNumber;
 }
 
 void delay_ms(uint32_t ms)
 {
-    if (ms == 0u)
-        return;
-
+    if(ms == 0u) return;
     T0TCR = 2u;
     T0TCR = 1u;
     while (T0TC < ms)
     {
-        // Espera activa
+        /* Espera activa */
     }
     T0TCR = 0u;
 }
@@ -54,7 +49,7 @@ void delay_ms(uint32_t ms)
 /* Required by startup.S */
 void irq_handler_c(void)
 {
-    if (VICIRQStatus & (1u << 14))
+    if(VICIRQStatus & (1u << 14))
     {
         flags |= (1u << 0);
         T0TC = 0;
@@ -66,25 +61,24 @@ void irq_handler_c(void)
         {
             flags |= (1u << 1);
             T0IR = (1u << 0);
-        }   
+        }
     }
 }
 
 /* Required by startup.S */
 void fiq_handler_c(void)
 {
-    for (;;) {
-    }
+    for(;;) { }
 }
 
 int main(void)
 {
-    PINSEL4 &= ~(1111111111111111);
-    PINSEL4 &= ~(1 << 21);
+    PINSEL4 &= ~0x0030FFFFu;
+    PINSEL4 &= ~(1u << 21);
     PINSEL4 |= (1u << 20);
 
     FIO2DIR0 = 255u;
-    FIO2DIR1 &= ~(1 << 2);
+    FIO2DIR1 &= ~(1u << 2);
     PINMODE4 &= ~(3u << 20);
 
     lpc_uart myUart1;
@@ -93,16 +87,19 @@ int main(void)
     {
         FIO2SET0 = (1u << 0);
     }
-    else if (err == ERR_UART_INVALID_UART)
+    else if(err == ERR_UART_INVALID_UART)
     {
         FIO2SET0 = (1u << 1);
     }
-    else if (err == ERR_UART_INVALID_BAUDS)
+    else if(err == ERR_UART_INVALID_BAUDS)
     {
         FIO2SET0 = (1u << 2);
     }
     else
+    {
         FIO2SET0 = (1u << 3);
+    }
+
     if(myUart1.configured)
         uart_print(&myUart1, "hola, versión 2!\r\n");
 
@@ -110,7 +107,7 @@ int main(void)
     EXTPOLAR &= ~(1u << 0);
     EXTINT = (1u << 0);
     VICIntSelect &= ~(1u << 14);
-    
+
     PCLKSEL0 &= ~(1u << 3);
     PCLKSEL0 |= (1u << 2);
     T0PR = 3999u;
@@ -122,21 +119,23 @@ int main(void)
     uint8_t counter = 0;
     flags = 0;
 
-    VICIntEnable |=(1u << 14);
-    VICIntEnable |=(1u << 4);
+    VICIntEnable |= (1u << 14);
+    VICIntEnable |= (1u << 4);
     T0TCR = 1u;
+
     while(1)
     {
         uart_print(&myUart1, "me voy a dormir! \r\n");
         PCON |= (1u << 0);
         if(flags)
         {
-            if (flags & (1u << 0))
+            if(flags & (1u << 0))
                 uart_print(&myUart1, "botón pulsado!\r\n ");
             else
-                uart_print(&myUart1, "tiempo expirado!\r\n "); 
+                uart_print(&myUart1, "tiempo expirado!\r\n ");
+
             counter++;
-            FIO2CLR0 = ~counter; 
+            FIO2CLR0 = ~counter;
             FIO2SET0 = counter;
             uart_print(&myUart1, "printing number: ");
             uart_print(&myUart1, uint8_tToString(counter));
